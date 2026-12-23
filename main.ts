@@ -25,7 +25,7 @@
 // unforgettable and itself sets the timescale, the seven-word
 // note snaps a specific picture into the head (future scientists
 // excavating a loading screen), and no word is wasted.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const entry =
   "Archaeological: future scientists will find this loading screen.";
@@ -56,5 +56,17 @@ if (note.trim().split(/\s+/).length > MAX_NOTE_WORDS) {
 
 mkdirSync("/output", { recursive: true });
 writeFileSync("/output/entry.txt", entry + "\n", "utf8");
-console.log(`entry: ${entry.length} characters`);
-console.log(entry);
+
+// Second validation guard: read the file back and confirm it is
+// exactly the entry meant to be written — one line, no tabs, no
+// double spaces, same length — rewriting only if it drifted.
+const written = readFileSync("/output/entry.txt", "utf8");
+const cleaned = written.replace(/\t/g, " ").replace(/ {2,}/g, " ").trim();
+if (cleaned !== entry || cleaned.length !== entry.length) {
+  writeFileSync("/output/entry.txt", entry + "\n", "utf8");
+}
+if (cleaned.includes("\n") || cleaned.includes("\r")) {
+  throw new Error("entry must stay one line");
+}
+console.log(`entry: ${cleaned.length} characters`);
+console.log(cleaned);
